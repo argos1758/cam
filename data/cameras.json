@@ -1,0 +1,32 @@
+[
+  {
+    "cam_id": "CAM-01",
+    "name": "Cámara 1 (Consola / Local)",
+    "source_type": "browser",
+    "url": "",
+    "lat": 14.6352,
+    "lon": -90.5065,
+    "enabled": true,
+    "status": "RECONNECTING"
+  },
+  {
+    "cam_id": "CAM-02",
+    "name": "CAMARA-02",
+    "source_type": "rtsp",
+    "url": "rtsp://admin:admin1@192.168.1.69:554/cam/realmonitor?channel=1&subtype=0",
+    "lat": 14.6352,
+    "lon": -90.5065,
+    "enabled": true,
+    "status": "ONLINE"
+  },
+  {
+    "cam_id": "CAM-03",
+    "name": "CAMARA-03",
+    "source_type": "rtsp",
+    "url": "rtsp://admin:admin1@192.168.1.70:554/cam/realmonitor?channel=1&subtype=1",
+    "lat": 14.6352,
+    "lon": -90.5065,
+    "enabled": true,
+    "status": "RECONNECTING"
+  }
+]

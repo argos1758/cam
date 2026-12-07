@@ -1,0 +1,250 @@
+{% extends "base.html" %}
+{% block title %}Rostro en Vivo // Detección Multi-Cámara{% endblock %}
+
+{% block extra_head %}
+<style>
+    .live-shell {
+        display: grid;
+        grid-template-columns: 1.5fr 1fr;
+        gap: 14px;
+        align-items: start;
+    }
+    .card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 10px;
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+    .cam-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+    }
+    .cam-btn {
+        background: var(--bg-surface-2);
+        color: var(--text-primary);
+        border: 1px solid var(--border-strong);
+        border-radius: 6px;
+        padding: 6px 10px;
+        font-size: 11px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+    .cam-btn.active {
+        background: #2563eb;
+        border-color: #2563eb;
+        color: #fff;
+    }
+    .stage {
+        background: #06090f;
+        border: 1px solid var(--border-subtle);
+        border-radius: 8px;
+        min-height: 260px;
+        max-height: 430px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+    }
+    .stage video, .stage img {
+        width: 100%;
+        height: 100%;
+        max-height: 420px;
+        object-fit: contain;
+    }
+    .controls {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+    }
+    .btn {
+        background: var(--bg-surface-2);
+        color: var(--text-primary);
+        border: 1px solid var(--border-strong);
+        border-radius: 6px;
+        padding: 7px 11px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .btn.primary { background: #16a34a; border-color: #16a34a; color: #fff; }
+    .feed {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        max-height: 480px;
+        overflow-y: auto;
+    }
+    .ev-item {
+        background: var(--bg-app);
+        border: 1px solid var(--border-subtle);
+        border-left: 4px solid #38bdf8;
+        border-radius: 7px;
+        padding: 8px 10px;
+        font-size: 12px;
+    }
+    @media (max-width: 900px) {
+        .live-shell { grid-template-columns: 1fr; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="live-shell">
+    <section class="card">
+        <div class="cam-bar" id="liveCamBar"></div>
+        <div class="stage">
+            <video id="liveVideo" autoplay playsinline muted></video>
+            <img id="liveIpImg" src="" alt="Vista cámara IP" style="display:none;">
+        </div>
+        <div class="controls">
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn" id="btnStartLocal">Activar Local</button>
+                <button type="button" class="btn primary" id="btnToggleScan">Pausar Escaneo</button>
+                <button type="button" class="btn" id="btnScanNow">Analizar Ahora</button>
+            </div>
+            <span id="liveStatusText" style="font-family:monospace; color:var(--text-secondary);">Cámara: CAM-01</span>
+        </div>
+    </section>
+
+    <section class="card">
+        <strong style="font-size:12px; text-transform:uppercase; color:#7dd3fc;">Detecciones y Seguimiento Activo</strong>
+        <div class="feed" id="liveFeed">
+            <div style="font-size:12px; color:var(--text-secondary);">Esperando detecciones en la cámara seleccionada...</div>
+        </div>
+    </section>
+</div>
+
+<canvas id="liveCanvas" style="display:none;"></canvas>
+<script>
+(function () {
+    let cameras = {{ (cameras or []) | tojson }};
+    let currentCam = "CAM-01";
+    let scanning = true;
+    let busy = false;
+    let imgBusy = false;
+    let frameTimer = null;
+
+    const videoEl = document.getElementById("liveVideo");
+    const ipImgEl = document.getElementById("liveIpImg");
+    const canvasEl = document.getElementById("liveCanvas");
+    const statusEl = document.getElementById("liveStatusText");
+    const feedEl = document.getElementById("liveFeed");
+
+    function scheduleIpFrame(delay = 220) {
+        if (frameTimer) clearTimeout(frameTimer);
+        if (currentCam === "CAM-01" || document.hidden) return;
+        frameTimer = setTimeout(() => {
+            if (!imgBusy && currentCam !== "CAM-01" && !document.hidden) {
+                imgBusy = true;
+                ipImgEl.src = `/api/vigilancia/cam/${encodeURIComponent(currentCam)}/frame.jpg?t=${Date.now()}`;
+            }
+        }, delay);
+    }
+
+    ipImgEl.onload = () => { imgBusy = false; scheduleIpFrame(220); };
+    ipImgEl.onerror = () => { imgBusy = false; scheduleIpFrame(600); };
+
+    function renderCamButtons() {
+        const bar = document.getElementById("liveCamBar");
+        bar.innerHTML = cameras.map(c => {
+            const active = c.cam_id === currentCam ? "cam-btn active" : "cam-btn";
+            return `<button type="button" class="${active}" onclick="switchLiveCam('${c.cam_id}')">${c.cam_id}</button>`;
+        }).join("");
+    }
+
+    window.switchLiveCam = function (camId) {
+        currentCam = camId;
+        renderCamButtons();
+        statusEl.textContent = `Cámara: ${camId}`;
+        if (camId === "CAM-01") {
+            videoEl.style.display = "block";
+            ipImgEl.style.display = "none";
+            if (frameTimer) clearTimeout(frameTimer);
+        } else {
+            videoEl.style.display = "none";
+            ipImgEl.style.display = "block";
+            imgBusy = false;
+            scheduleIpFrame(30);
+        }
+    };
+
+    async function initLocalCam() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
+            videoEl.srcObject = stream;
+        } catch (_) {}
+    }
+
+    function analyzeCam1() {
+        if (currentCam !== "CAM-01" || !videoEl.videoWidth || !videoEl.videoHeight || busy) return;
+        busy = true;
+        canvasEl.width = videoEl.videoWidth;
+        canvasEl.height = videoEl.videoHeight;
+        canvasEl.getContext("2d").drawImage(videoEl, 0, 0, canvasEl.width, canvasEl.height);
+        canvasEl.toBlob((blob) => {
+            if (!blob) { busy = false; return; }
+            const fd = new FormData();
+            fd.append("image", blob, "live.jpg");
+            fd.append("cam_id", "CAM-01");
+            fetch("/recognize", { method: "POST", body: fd })
+                .then((r) => r.json())
+                .then((d) => {
+                    if (d.success) renderEvents(d.events || []);
+                })
+                .catch(() => {})
+                .finally(() => { busy = false; });
+        }, "image/jpeg", 0.8);
+    }
+
+    function renderEvents(events) {
+        if (!events.length) {
+            feedEl.innerHTML = `<div style="font-size:12px; color:var(--text-secondary);">Sin eventos recientes.</div>`;
+            return;
+        }
+        feedEl.innerHTML = events.slice(0, 20).map(ev => `
+            <div class="ev-item">
+                <strong>${ev.title}</strong> <span style="float:right; color:#4ade80; font-family:monospace;">${ev.badge || ev.timestamp || ""}</span>
+                <div style="color:var(--text-secondary); font-size:11px; margin-top:4px;">${(ev.meta || []).join(" · ")}</div>
+            </div>
+        `).join("");
+    }
+
+    function pollLive() {
+        fetch("/api/vigilancia/estado")
+            .then((r) => r.json())
+            .then((d) => {
+                if (!d.success) return;
+                if (Array.isArray(d.cameras) && d.cameras.length) {
+                    cameras = d.cameras;
+                    renderCamButtons();
+                }
+                renderEvents(d.events || []);
+            })
+            .catch(() => {});
+    }
+
+    document.getElementById("btnStartLocal").addEventListener("click", initLocalCam);
+    document.getElementById("btnToggleScan").addEventListener("click", (e) => {
+        scanning = !scanning;
+        e.target.textContent = scanning ? "Pausar Escaneo" : "Reanudar Escaneo";
+    });
+    document.getElementById("btnScanNow").addEventListener("click", analyzeCam1);
+
+    renderCamButtons();
+    window.switchLiveCam(currentCam);
+    initLocalCam();
+    pollLive();
+    setInterval(pollLive, 1500);
+    setInterval(() => { if (scanning) analyzeCam1(); }, 1800);
+})();
+</script>
+{% endblock %}

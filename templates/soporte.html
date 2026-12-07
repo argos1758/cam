@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Ojo de Dios // Ayuda y Soporte{% endblock %}
+
+{% block content %}
+<div style="max-width:960px; margin:0 auto; display:grid; gap:16px;">
+    <div style="background:#131924; border:1px solid #263042; border-radius:8px; padding:18px;">
+        <h1 style="font-size:16px; color:#38bdf8; text-transform:uppercase; margin-bottom:6px;">
+            Centro de Ayuda y Diagnóstico Operativo ({{ app_version }})
+        </h1>
+        <p style="font-size:13px; color:#94a3b8;">
+            Guía rápida de operación para agentes, supervisores y auditores de Ojo de Dios.
+        </p>
+    </div>
+
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:14px;">
+        <div style="background:#131924; border:1px solid #263042; border-radius:8px; padding:16px;">
+            <h2 style="font-size:14px; color:#93c5fd; margin-bottom:6px;">1. Lectura y Verificación DPI</h2>
+            <p style="font-size:12px; color:#cbd5e1; line-height:1.5;">
+                Captura frente y reverso bien iluminados sin reflejos. El sistema extrae CUI, serie, fechas y MRZ, calcula similitud facial si adjuntas rostro y sincroniza con <strong>{{ sheet_name }}</strong>.
+            </p>
+        </div>
+        <div style="background:#131924; border:1px solid #263042; border-radius:8px; padding:16px;">
+            <h2 style="font-size:14px; color:#93c5fd; margin-bottom:6px;">2. Consola Ojo de Dios</h2>
+            <p style="font-size:12px; color:#cbd5e1; line-height:1.5;">
+                Permite monitorear cámara en vivo con recuadros de detección facial y geolocalización GPS del puesto activo en tiempo real.
+            </p>
+        </div>
+        <div style="background:#131924; border:1px solid #263042; border-radius:8px; padding:16px;">
+            <h2 style="font-size:14px; color:#93c5fd; margin-bottom:6px;">3. Seguridad 2FA y Roles</h2>
+            <p style="font-size:12px; color:#cbd5e1; line-height:1.5;">
+                Si Google Authenticator rechaza un código, verifica que la fecha y hora del teléfono estén en modo automático. Solo el rol <strong>ADMIN</strong> puede crear o suspender agentes.
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,43 @@
+{
+  "agents": [
+    {
+      "agent_id": "AGT-0001",
+      "username": "admin_seguridad",
+      "nombre_completo": "Administrador General Ojo de Dios",
+      "puesto_turno": "CENTRO_CONTROL_TURNO_1",
+      "rol": "ADMIN",
+      "estado": "ACTIVO",
+      "password_hash": "scrypt:32768:8:1$HpGdcEzwf4F6jNOz$8977882bbbcf6d61273ca8763e731409b209ff6c91351a34d70f7cbf146088aaa3105b07422470d9f52657a0492c8918358faf7728f30de725de19d1f4fb069b",
+      "totp_secret": "QFLTOXE3O26IY7OEAQH2TDURJUO4LIKT",
+      "totp_enabled": true,
+      "created_at": "2026-11-24 02:41:13",
+      "last_login": "2026-11-24 18:18:20"
+    },
+    {
+      "agent_id": "AGT-0002",
+      "username": "agente1",
+      "nombre_completo": "Carlos Mendez",
+      "puesto_turno": "PUESTO_PRINCIPAL_T1",
+      "rol": "AUDITOR",
+      "estado": "ACTIVO",
+      "password_hash": "scrypt:32768:8:1$CpQHBGy7H0OjweGC$f3f7e12815adb21bb133b9a1d36da87dfb25ecc8fd64e3d532b329287c4b4da4fc82d53b6e0e91cb845e5512164df09c105f592ff18ea7c8102b429ffc4b67b9",
+      "totp_secret": "CGWDXG6GAWMDYJG5JTGASR6XPWSTMYMC",
+      "totp_enabled": true,
+      "created_at": "2026-11-24 02:46:54",
+      "last_login": "2026-11-24 18:17:18"
+    },
+    {
+      "agent_id": "AGT-0003",
+      "username": "agente2",
+      "nombre_completo": "JUAN LOPEZ",
+      "puesto_turno": "PUESTO_PRINCIPAL_T1",
+      "rol": "AGENTE",
+      "estado": "ACTIVO",
+      "password_hash": "scrypt:32768:8:1$IzYy6fuHX9I0SNN8$5a1359b806c3e1fe82468202e187810691de8d18994aa8a1ac8f907fb8a83a7ebc5507cbd35451af1c3fd48fc51e8a51cf0a36b1bb09f7236f454a8dc5e568b0",
+      "totp_secret": "7RCRJWIQGENE4JZZO3YJB47LNLPNKNOO",
+      "totp_enabled": true,
+      "created_at": "2026-11-24 02:47:53",
+      "last_login": "2026-11-24 02:50:10"
+    }
+  ]
+}

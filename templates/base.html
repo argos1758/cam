@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Lector DPI // Sistema Táctico{% endblock %}</title>
+    <style>
+        :root {
+            --bg-app: #090d14;
+            --bg-surface: #0f1622;
+            --bg-surface-2: #162032;
+            --bg-hover: #1e2b42;
+            --border-subtle: rgba(148, 163, 184, 0.16);
+            --border-strong: rgba(148, 163, 184, 0.30);
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent-strong: #2563eb;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+            background: var(--bg-app);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        .topbar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 16px;
+            background: var(--bg-surface);
+            border-bottom: 1px solid var(--border-subtle);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 800;
+            font-size: 14px;
+            color: #e2e8f0;
+            text-decoration: none;
+        }
+        .nav-links {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+        }
+        .nav-link {
+            text-decoration: none;
+            color: var(--text-secondary);
+            background: var(--bg-surface-2);
+            border: 1px solid var(--border-subtle);
+            padding: 6px 10px;
+            border-radius: 7px;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .nav-link:hover { color: var(--text-primary); background: var(--bg-hover); }
+        .main-container {
+            padding: 12px 16px 24px;
+            max-width: 1680px;
+            margin: 0 auto;
+        }
+        @media (max-width: 640px) {
+            .topbar { padding: 8px 10px; }
+            .nav-links { width: 100%; overflow-x: auto; flex-wrap: nowrap; padding-bottom: 4px; }
+            .main-container { padding: 10px 10px 20px; }
+        }
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="{{ url_for('inicio') }}">
+            <span>DPI // TÁCTICO</span>
+            <span style="font-size:11px; color:#38bdf8; font-family:monospace;">{{ app_version or '' }}</span>
+        </a>
+        <nav class="nav-links">
+            <a class="nav-link" href="{{ url_for('inicio') }}">Inicio</a>
+            <a class="nav-link" href="{{ url_for('index') }}">Lector DPI</a>
+            <a class="nav-link" href="{{ url_for('rostro_en_vivo') }}">Rostro en Vivo</a>
+            <a class="nav-link" href="{{ url_for('ojo_de_dios') }}">Ojo de Dios</a>
+            <a class="nav-link" href="{{ url_for('agentes_view') }}">Agentes</a>
+            <a class="nav-link" href="{{ url_for('soporte') }}">Soporte</a>
+            <a class="nav-link" href="{{ url_for('logout') }}">Salir</a>
+        </nav>
+    </header>
+    <main class="main-container">
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>

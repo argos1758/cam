@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lector DPI Aislado (100% Python) {{ app_version or 'v2.3.5' }} // REGISTRO_DPI</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+            background: #181c22;
+            color: #e6edf3;
+            padding: 18px;
+        }
+        .container {
+            max-width: 960px;
+            margin: auto;
+            background: #222730;
+            border: 1px solid #343c4a;
+            border-radius: 8px;
+            padding: 20px;
+        }
+        .header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+        h2 {
+            font-size: 16px;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: #60a5fa;
+        }
+        .ver-badge {
+            background: #1e293b;
+            border: 1px solid #475569;
+            color: #93c5fd;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 999px;
+        }
+        .cam-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #181c22;
+            border: 1px solid #343c4a;
+            border-radius: 6px;
+            padding: 10px 12px;
+            margin-bottom: 12px;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .ocr-banner {
+            background: #162232;
+            border: 1px solid #2563eb;
+            color: #93c5fd;
+            border-radius: 6px;
+            padding: 10px 12px;
+            font-size: 13px;
+            margin-bottom: 14px;
+        }
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        .card {
+            background: #181c22;
+            border: 1px solid #343c4a;
+            border-radius: 6px;
+            padding: 12px;
+            text-align: center;
+        }
+        .card h3 {
+            font-size: 12px;
+            color: #9aa5b4;
+            margin-bottom: 8px;
+        }
+        video, .preview-img {
+            width: 100%;
+            height: 165px;
+            object-fit: cover;
+            border-radius: 5px;
+            background: #090b0e;
+            border: 1px solid #343c4a;
+            margin-top: 6px;
+        }
+        input[type="file"], button {
+            width: 100%;
+            padding: 9px 10px;
+            margin-top: 7px;
+            border-radius: 5px;
+            font-size: 13px;
+        }
+        input[type="file"] {
+            background: #12151a;
+            border: 1px solid #343c4a;
+            color: #cbd5e1;
+        }
+        button {
+            border: none;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .btn-flip { background: #374151; color: #fff; width: auto; margin-top: 0; padding: 8px 14px; }
+        .btn-blue { background: #1f8efa; color: #fff; }
+        .btn-green { background: #22c55e; color: #052e16; padding: 12px; margin-top: 12px; }
+        .labels-panel {
+            background: #181c22;
+            border: 1px solid #343c4a;
+            border-radius: 6px;
+            padding: 14px;
+            margin-top: 10px;
+        }
+        .label-row {
+            padding: 6px 4px;
+            border-bottom: 1px solid #262d38;
+            font-size: 13px;
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .label-row:last-child { border-bottom: none; }
+        .field-title { color: #9aa5b4; font-weight: 700; }
+        .field-val { color: #f8fafc; font-weight: 600; text-align: right; }
+        #lbl-guardado {
+            margin-top: 12px;
+            display: block;
+            font-weight: 700;
+            font-size: 13px;
+            text-align: center;
+            min-height: 22px;
+        }
+        @media (max-width: 860px) {
+            .grid-3 { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body data-ui-version="{{ app_version or 'v2.3.5' }}" data-gs-version="gs-v2.3.5">
+    <div class="container">
+        <div class="header-row">
+            <h2>Lector DPI (100% Python) // Hoja REGISTRO_DPI</h2>
+            <span class="ver-badge" id="lbl-version">UI {{ app_version or 'v2.3.5' }} | GS gs-v2.3.5</span>
+        </div>
+
+        <div class="cam-bar">
+            <span style="font-size:13px;">Cámara activa: <strong id="cam-mode-label" style="color:#60a5fa;">TRASERA</strong></span>
+            <button type="button" class="btn-flip" id="flip-cam-btn">↻ Voltear Cámara (Trasera / Frontal)</button>
+        </div>
+
+        <label class="ocr-banner" id="ocr-banner" style="display:block;">
+            [{{ app_version or 'v2.3.5' }}] Captura o sube el DPI Frontal y el DPI Reverso para leer con Python (rostro opcional).
+        </label>
+
+        <div class="grid-3">
+            <div class="card">
+                <h3>1. DPI Frente</h3>
+                <video id="cam-source" autoplay playsinline muted></video>
+                <button type="button" class="btn-blue" id="cap-front-btn">Capturar Frente</button>
+                <input type="file" id="file-front" accept="image/*" capture="environment">
+                <img id="prev-front" class="preview-img" alt="DPI Frente" style="display:none;">
+            </div>
+
+            <div class="card">
+                <h3>2. DPI Reverso</h3>
+                <button type="button" class="btn-blue" id="cap-back-btn">Capturar Reverso</button>
+                <input type="file" id="file-back" accept="image/*" capture="environment">
+                <img id="prev-back" class="preview-img" alt="DPI Reverso" style="display:none;">
+            </div>
+
+            <div class="card">
+                <h3>3. Rostro (Opcional)</h3>
+                <button type="button" class="btn-blue" id="cap-face-btn">Capturar Rostro</button>
+                <input type="file" id="file-face" accept="image/*" capture="user">
+                <img id="prev-face" class="preview-img" alt="Rostro" style="display:none;">
+            </div>
+        </div>
+
+        <div class="labels-panel">
+            <div class="label-row"><label class="field-title">CUI:</label><label class="field-val" id="lbl-cui">-</label></div>
+            <div class="label-row"><label class="field-title">NUM_SERIE:</label><label class="field-val" id="lbl-num-serie">-</label></div>
+            <div class="label-row"><label class="field-title">VERSION_DPI:</label><label class="field-val" id="lbl-version-dpi">-</label></div>
+            <div class="label-row"><label class="field-title">CORRELATIVO_FRENTE:</label><label class="field-val" id="lbl-correlativo">-</label></div>
+            <div class="label-row"><label class="field-title">NOMBRE:</label><label class="field-val" id="lbl-nombre">-</label></div>
+            <div class="label-row"><label class="field-title">APELLIDO:</label><label class="field-val" id="lbl-apellido">-</label></div>
+            <div class="label-row"><label class="field-title">SEXO:</label><label class="field-val" id="lbl-sexo">-</label></div>
+            <div class="label-row"><label class="field-title">FECHA_NAC:</label><label class="field-val" id="lbl-fecha-nac">-</label></div>
+            <div class="label-row"><label class="field-title">VECINDAD_LUGAR_NAC:</label><label class="field-val" id="lbl-vecindad-lugar">-</label></div>
+            <div class="label-row"><label class="field-title">FECHA_VENC:</label><label class="field-val" id="lbl-fecha-venc">-</label></div>
+            <div class="label-row"><label class="field-title">IMG_ROSTRO:</label><label class="field-val" id="lbl-img-rostro">NO_CAPTURADO</label></div>
+        </div>
+
+        <button type="button" class="btn-green" id="save-btn">Guardar DPI en REGISTRO_DPI [{{ app_version or 'v2.3.5' }}]</button>
+        <label id="lbl-guardado"></label>
+    </div>
+
+    <canvas id="canvas-tmp" style="display:none;"></canvas>
+
+    <script>
+        const UI_VERSION = "{{ app_version or 'v2.3.5' }}";
+        const GS_EXPECTED_VERSION = "gs-v2.3.5";
+
+        const camSource = document.getElementById("cam-source");
+        const canvasTmp = document.getElementById("canvas-tmp");
+        const ocrBanner = document.getElementById("ocr-banner");
+        const lblGuardado = document.getElementById("lbl-guardado");
+        const flipCamBtn = document.getElementById("flip-cam-btn");
+        const camModeLabel = document.getElementById("cam-mode-label");
+
+        let frontBlob = null;
+        let backBlob = null;
+        let faceBlob = null;
+        let currentLat = "No disponible";
+        let currentLon = "No disponible";
+        let facingMode = "environment";
+        let currentStream = null;
+
+        let extractedData = {
+            cui: "",
+            num_serie: "",
+            version_dpi: "",
+            correlativo_frente: "",
+            nombre: "",
+            apellido: "",
+            sexo: "",
+            fecha_nac: "",
+            vecindad_lugar_nac: "",
+            fecha_venc: ""
+        };
+
+        if (navigator.geolocation) {
+            navigator.geolocation.watchPosition(
+                (pos) => {
+                    currentLat = pos.coords.latitude.toFixed(6);
+                    currentLon = pos.coords.longitude.toFixed(6);
+                },
+                () => {},
+                { enableHighAccuracy: true }
+            );
+        }
+
+        function stopCam() {
+            if (currentStream) {
+                currentStream.getTracks().forEach((t) => t.stop());
+                currentStream = null;
+            }
+        }
+
+        async function startCam(mode = facingMode) {
+            stopCam();
+            facingMode = mode;
+            camModeLabel.innerText = facingMode === "environment" ? "TRASERA" : "FRONTAL";
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: { ideal: facingMode } },
+                    audio: false
+                });
+                currentStream = stream;
+                camSource.srcObject = stream;
+            } catch (err) {
+                try {
+                    const fallback = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+                    currentStream = fallback;
+                    camSource.srcObject = fallback;
+                } catch (err2) {
+                    lblGuardado.style.color = "#f87171";
+                    lblGuardado.innerText = `[${UI_VERSION}] Cámara no disponible: ` + err2.message;
+                }
+            }
+        }
+
+        flipCamBtn.addEventListener("click", () => {
+            startCam(facingMode === "environment" ? "user" : "environment");
+        });
+
+        function renderLabels(data) {
+            document.getElementById("lbl-cui").innerText = data.cui || "-";
+            document.getElementById("lbl-num-serie").innerText = data.num_serie || "-";
+            document.getElementById("lbl-version-dpi").innerText = data.version_dpi || "-";
+            document.getElementById("lbl-correlativo").innerText = data.correlativo_frente || "-";
+            document.getElementById("lbl-nombre").innerText = data.nombre || "-";
+            document.getElementById("lbl-apellido").innerText = data.apellido || "-";
+            document.getElementById("lbl-sexo").innerText = data.sexo || "-";
+            document.getElementById("lbl-fecha-nac").innerText = data.fecha_nac || "-";
+            document.getElementById("lbl-vecindad-lugar").innerText = data.vecindad_lugar_nac || "-";
+            document.getElementById("lbl-fecha-venc").innerText = data.fecha_venc || "-";
+            document.getElementById("lbl-img-rostro").innerText = faceBlob ? "LISTO_PARA_GUARDAR" : "NO_CAPTURADO";
+        }
+
+        async function autoCompleteWhenBothReady() {
+            if (!frontBlob || !backBlob) {
+                ocrBanner.innerText = frontBlob
+                    ? `[${UI_VERSION}] DPI Frente listo. Captura o sube el DPI Reverso para leer.`
+                    : `[${UI_VERSION}] DPI Reverso listo. Captura o sube el DPI Frente para leer.`;
+                return;
+            }
+
+            const fd = new FormData();
+            fd.append("dpi_front_image", frontBlob, "front.jpg");
+            fd.append("dpi_back_image", backBlob, "back.jpg");
+
+            ocrBanner.innerText = `[${UI_VERSION}] Leyendo frente, reverso y MRZ con Python (EasyOCR)...`;
+
+            try {
+                const res = await fetch("/api/leer-dpi", { method: "POST", body: fd });
+                const data = await res.json();
+                if (!data.success) {
+                    ocrBanner.innerText = `[${UI_VERSION}] ` + (data.error || "No se pudo leer el DPI.");
+                    return;
+                }
+
+                extractedData = {
+                    cui: data.cui || "",
+                    num_serie: data.num_serie || "",
+                    version_dpi: data.version_dpi || "",
+                    correlativo_frente: data.correlativo_frente || "",
+                    nombre: data.nombre || "",
+                    apellido: data.apellido || "",
+                    sexo: data.sexo || "",
+                    fecha_nac: data.fecha_nac || "",
+                    vecindad_lugar_nac: data.vecindad_lugar_nac || "",
+                    fecha_venc: data.fecha_venc || ""
+                };
+
+                renderLabels(extractedData);
+                ocrBanner.innerText = data.cui
+                    ? `[${UI_VERSION}] Datos leídos (CUI: ${data.cui} | Serie: ${data.num_serie || "-"} | Ver: ${data.version_dpi || "-"}).`
+                    : `[${UI_VERSION}] Lectura completada. Verifica las etiquetas antes de guardar.`;
+            } catch (err) {
+                ocrBanner.innerText = `[${UI_VERSION}] Error de conexión leyendo el DPI.`;
+            }
+        }
+
+        function snapFromCam(imgEl, setter, triggerOcr = false) {
+            if (!camSource.videoWidth) return;
+            canvasTmp.width = camSource.videoWidth;
+            canvasTmp.height = camSource.videoHeight;
+            canvasTmp.getContext("2d").drawImage(camSource, 0, 0);
+            imgEl.src = canvasTmp.toDataURL("image/jpeg", 0.9);
+            imgEl.style.display = "block";
+            canvasTmp.toBlob((blob) => {
+                if (!blob) return;
+                setter(blob);
+                renderLabels(extractedData);
+                if (triggerOcr) autoCompleteWhenBothReady();
+            }, "image/jpeg", 0.9);
+        }
+
+        document.getElementById("cap-front-btn").addEventListener("click", () => {
+            snapFromCam(document.getElementById("prev-front"), (b) => { frontBlob = b; }, true);
+        });
+        document.getElementById("cap-back-btn").addEventListener("click", () => {
+            snapFromCam(document.getElementById("prev-back"), (b) => { backBlob = b; }, true);
+        });
+        document.getElementById("cap-face-btn").addEventListener("click", () => {
+            snapFromCam(document.getElementById("prev-face"), (b) => { faceBlob = b; }, false);
+        });
+
+        function bindFile(inputId, imgId, setter, triggerOcr = false) {
+            document.getElementById(inputId).addEventListener("change", (e) => {
+                const f = e.target.files[0];
+                if (!f) return;
+                setter(f);
+                const imgEl = document.getElementById(imgId);
+                imgEl.src = URL.createObjectURL(f);
+                imgEl.style.display = "block";
+                renderLabels(extractedData);
+                if (triggerOcr) autoCompleteWhenBothReady();
+            });
+        }
+
+        bindFile("file-front", "prev-front", (b) => { frontBlob = b; }, true);
+        bindFile("file-back", "prev-back", (b) => { backBlob = b; }, true);
+        bindFile("file-face", "prev-face", (b) => { faceBlob = b; }, false);
+
+        document.getElementById("save-btn").addEventListener("click", async () => {
+            if (!frontBlob || !backBlob) {
+                lblGuardado.style.color = "#fbbf24";
+                lblGuardado.innerText = `[${UI_VERSION}] Captura o sube tanto el DPI Frente como el DPI Reverso.`;
+                return;
+            }
+
+            const fd = new FormData();
+            fd.append("cui", extractedData.cui);
+            fd.append("num_serie", extractedData.num_serie);
+            fd.append("version_dpi", extractedData.version_dpi);
+            fd.append("correlativo_frente", extractedData.correlativo_frente);
+            fd.append("nombre", extractedData.nombre);
+            fd.append("apellido", extractedData.apellido);
+            fd.append("sexo", extractedData.sexo);
+            fd.append("fecha_nac", extractedData.fecha_nac);
+            fd.append("vecindad_lugar_nac", extractedData.vecindad_lugar_nac);
+            fd.append("fecha_venc", extractedData.fecha_venc);
+            fd.append("lat", currentLat);
+            fd.append("lon", currentLon);
+            fd.append("dpi_front_image", frontBlob, "front.jpg");
+            fd.append("dpi_back_image", backBlob, "back.jpg");
+            if (faceBlob) {
+                fd.append("face_image", faceBlob, "face.jpg");
+            }
+
+            lblGuardado.style.color = "#60a5fa";
+            lblGuardado.innerText = `[${UI_VERSION} -> ${GS_EXPECTED_VERSION}] Guardando en REGISTRO_DPI...`;
+
+            try {
+                const res = await fetch("/api/guardar-dpi", { method: "POST", body: fd });
+                const data = await res.json();
+                if (data.success) {
+                    const verTag = data.app_version || UI_VERSION;
+                    if (data.img_rostro) {
+                        document.getElementById("lbl-img-rostro").innerText = data.img_rostro;
+                    }
+                    lblGuardado.style.color = data.sheets_synced ? "#4ade80" : "#fbbf24";
+                    lblGuardado.innerText = `[${verTag}] ${data.message}`;
+                } else {
+                    lblGuardado.style.color = "#f87171";
+                    lblGuardado.innerText = `[${UI_VERSION}] ${data.error}`;
+                }
+            } catch (err) {
+                lblGuardado.style.color = "#f87171";
+                lblGuardado.innerText = `[${UI_VERSION}] Error de conexión al guardar.`;
+            }
+        });
+
+        startCam("environment");
+    </script>
+</body>
+</html>

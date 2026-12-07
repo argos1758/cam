@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %}Ojo de Dios // Panel Gerencial{% endblock %}
+
+{% block extra_head %}
+<style>
+    .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 14px;
+        margin-bottom: 20px;
+    }
+    .kpi-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 10px;
+        padding: 16px;
+    }
+    .kpi-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-secondary); }
+    .kpi-val { font-size: 20px; font-weight: 700; color: var(--text-primary); margin-top: 6px; }
+    .kpi-sub { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+
+    .mod-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+        gap: 16px;
+        margin-bottom: 22px;
+    }
+    .mod-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 10px;
+        padding: 18px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 14px;
+    }
+    .mod-card h2 { font-size: 15px; font-weight: 600; color: var(--text-primary); margin-bottom: 6px; }
+    .mod-card p { font-size: 13px; color: var(--text-secondary); }
+    .btn-exec {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 9px 14px;
+        border-radius: 7px;
+        font-size: 13px;
+        font-weight: 600;
+        text-decoration: none;
+        background: var(--accent-strong);
+        color: #fff;
+    }
+    .btn-exec:hover { filter: brightness(1.08); }
+    .btn-exec.secondary { background: var(--bg-surface-2); border: 1px solid var(--border-strong); color: var(--text-primary); }
+    .btn-exec.disabled { opacity: 0.45; pointer-events: none; }
+
+    .log-stream {
+        background: var(--bg-app);
+        border: 1px solid var(--border-subtle);
+        border-radius: 8px;
+        padding: 12px;
+        max-height: 220px;
+        overflow-y: auto;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 12px;
+        color: #cbd5e1;
+    }
+    .log-row { padding: 4px 0; border-bottom: 1px solid rgba(51, 65, 85, 0.35); }
+    .log-row:last-child { border-bottom: none; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Panel de Control Ejecutivo</h1>
+        <p>Resumen operativo de verificación de identidad, vigilancia en vivo y seguridad RBAC.</p>
+    </div>
+</div>
+
+<div class="kpi-grid">
+    <div class="kpi-card">
+        <div class="kpi-label">Agente en Turno</div>
+        <div class="kpi-val">{{ agente_activo.agent_id }}</div>
+        <div class="kpi-sub">{{ agente_activo.puesto_turno }}</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Nivel de Acceso</div>
+        <div class="kpi-val">{{ agente_activo.rol }}</div>
+        <div class="kpi-sub">Sesión verificada con 2FA</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Agentes Registrados</div>
+        <div class="kpi-val">{{ total_agentes }}</div>
+        <div class="kpi-sub">Control RBAC activo</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Destino de Datos</div>
+        <div class="kpi-val" style="font-size:15px;">{{ sheet_name }}</div>
+        <div class="kpi-sub">Esquema de 25 columnas</div>
+    </div>
+</div>
+
+<div class="mod-grid">
+    <div class="mod-card">
+        <div>
+            <h2>Lectura y Verificación de DPI</h2>
+            <p>Captura de frente y reverso, lectura MRZ/OCR, evaluación de similitud facial y envío estructurado a Google Sheets.</p>
+        </div>
+        {% if can_read_dpi %}
+        <a href="{{ url_for('index') }}" class="btn-exec">Abrir Lector DPI</a>
+        {% else %}
+        <span class="btn-exec disabled">Sin permiso</span>
+        {% endif %}
+    </div>
+
+    <div class="mod-card">
+        <div>
+            <h2>Consola Táctica Ojo de Dios</h2>
+            <p>Monitoreo visual con detección de rostros en tiempo real, coordenadas GPS y registro de capturas de vigilancia.</p>
+        </div>
+        {% if can_read_dpi %}
+        <a href="{{ url_for('ojo_de_dios') }}" class="btn-exec secondary">Abrir Consola Táctica</a>
+        {% else %}
+        <span class="btn-exec disabled">Sin permiso</span>
+        {% endif %}
+    </div>
+
+    <div class="mod-card">
+        <div>
+            <h2>Gestión de Agentes y Auditoría</h2>
+            <p>Administración de cuentas, roles (ADMIN, AGENTE, AUDITOR), estados operativos, claves 2FA y trazabilidad.</p>
+        </div>
+        {% if can_view_agents %}
+        <a href="{{ url_for('agentes_view') }}" class="btn-exec secondary">Administrar Agentes</a>
+        {% else %}
+        <span class="btn-exec disabled">Restringido</span>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card-surface">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <strong style="font-size:13px; text-transform:uppercase; letter-spacing:0.05em; color:var(--text-secondary);">
+            Actividad Reciente del Sistema
+        </strong>
+        <a href="{{ url_for('agentes_view') }}#auditoria" style="font-size:12px; color:var(--accent); text-decoration:none;">Ver bitácora completa →</a>
+    </div>
+    <div class="log-stream">
+        {% for line in audit_lines %}
+        <div class="log-row">{{ line }}</div>
+        {% else %}
+        <div class="log-row">Sin eventos recientes registrados.</div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

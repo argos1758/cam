@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ojo de Dios // Verificación 2FA</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+            background: #14181f;
+            color: #e6edf3;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .box {
+            width: 100%;
+            max-width: 430px;
+            background: #222730;
+            border: 1px solid #343c4a;
+            border-radius: 8px;
+            padding: 24px;
+        }
+        h2 {
+            font-size: 16px;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: #60a5fa;
+            margin-bottom: 6px;
+        }
+        .sub { font-size: 12px; color: #9aa5b4; margin-bottom: 16px; }
+        .qr-box {
+            background: #14181f;
+            border: 1px solid #343c4a;
+            border-radius: 6px;
+            padding: 12px;
+            text-align: center;
+            margin-bottom: 14px;
+        }
+        .qr-box img { width: 150px; height: 150px; border-radius: 4px; background: #fff; padding: 4px; }
+        .secret-code { font-family: monospace; font-size: 12px; color: #93c5fd; margin-top: 8px; word-break: break-all; }
+        label { display: block; font-size: 12px; color: #cbd5e1; margin-top: 8px; font-weight: 600; }
+        input {
+            width: 100%;
+            margin-top: 6px;
+            padding: 11px 12px;
+            border-radius: 5px;
+            border: 1px solid #3b4454;
+            background: #14181f;
+            color: #f8fafc;
+            font-size: 18px;
+            letter-spacing: 6px;
+            text-align: center;
+        }
+        button {
+            width: 100%;
+            margin-top: 16px;
+            padding: 11px;
+            border: none;
+            border-radius: 5px;
+            background: #22c55e;
+            color: #052e16;
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .back-link { display: block; text-align: center; margin-top: 12px; font-size: 12px; color: #9aa5b4; text-decoration: none; }
+        .err {
+            margin-top: 12px;
+            padding: 9px 10px;
+            border-radius: 5px;
+            background: rgba(248, 113, 113, 0.14);
+            border: 1px solid #f87171;
+            color: #fca5a5;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <form class="box" method="POST" action="{{ url_for('verify_2fa') }}">
+        <h2>Ojo de Dios // Doble Factor (2FA)</h2>
+        <p class="sub">Paso 2 de 2: Código de 6 dígitos de tu app autenticadora</p>
+
+        {% if qr_data_url %}
+        <div class="qr-box">
+            <img src="{{ qr_data_url }}" alt="Código QR 2FA">
+            <div class="secret-code">Clave secreta: {{ totp_secret }}</div>
+        </div>
+        {% else %}
+        <div class="qr-box">
+            <div style="font-size:12px; color:#cbd5e1;">Agrega esta clave manual en tu app autenticadora:</div>
+            <div class="secret-code">{{ totp_secret }}</div>
+        </div>
+        {% endif %}
+
+        <label for="totp_code">Código de 6 dígitos</label>
+        <input type="text" id="totp_code" name="totp_code" maxlength="6" pattern="[0-9]{6}" inputmode="numeric" required autofocus>
+
+        <button type="submit">Verificar y Entrar al Lector DPI</button>
+        <a class="back-link" href="{{ url_for('logout') }}">Cerrar sesión / Cambiar usuario</a>
+
+        {% if error %}
+        <div class="err">{{ error }}</div>
+        {% endif %}
+    </form>
+</body>
+</html>

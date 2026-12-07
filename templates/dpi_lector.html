@@ -1,0 +1,332 @@
+{% extends "base.html" %}
+{% block title %}Lector DPI // Registro y Consulta{% endblock %}
+
+{% block extra_head %}
+<style>
+    .dpi-grid {
+        display: grid;
+        grid-template-columns: 1.15fr 1fr;
+        gap: 14px;
+        align-items: start;
+    }
+    .panel {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 10px;
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+    .panel-title {
+        font-size: 13px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #7dd3fc;
+        border-bottom: 1px solid var(--border-subtle);
+        padding-bottom: 8px;
+    }
+    .upload-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+    .upload-box {
+        background: var(--bg-app);
+        border: 1px dashed var(--border-strong);
+        border-radius: 8px;
+        padding: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        font-size: 12px;
+    }
+    .upload-box img {
+        width: 100%;
+        height: 135px;
+        object-fit: cover;
+        border-radius: 6px;
+        background: #070a0f;
+        display: none;
+    }
+    .form-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+    .field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+    .field.full { grid-column: 1 / -1; }
+    .field label { color: var(--text-secondary); font-size: 11px; font-weight: 600; }
+    .field input, .field select {
+        background: var(--bg-app);
+        color: var(--text-primary);
+        border: 1px solid var(--border-strong);
+        border-radius: 7px;
+        padding: 8px 10px;
+        font-size: 13px;
+    }
+    .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 4px;
+    }
+    .btn {
+        background: var(--bg-surface-2);
+        color: var(--text-primary);
+        border: 1px solid var(--border-strong);
+        border-radius: 7px;
+        padding: 9px 14px;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+    .btn.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+    .btn.success { background: #16a34a; border-color: #16a34a; color: #fff; }
+    .status-box {
+        background: var(--bg-app);
+        border: 1px solid var(--border-subtle);
+        border-radius: 8px;
+        padding: 10px 12px;
+        font-size: 12px;
+        line-height: 1.45;
+        color: var(--text-secondary);
+        word-break: break-word;
+    }
+    .cams-strip {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        font-size: 11px;
+    }
+    .cam-pill {
+        background: var(--bg-surface-2);
+        border: 1px solid var(--border-subtle);
+        border-radius: 999px;
+        padding: 4px 10px;
+        color: var(--text-primary);
+    }
+    @media (max-width: 900px) {
+        .dpi-grid { grid-template-columns: 1fr; }
+        .upload-row, .form-grid { grid-template-columns: 1fr; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dpi-grid">
+    <section class="panel">
+        <div class="panel-title">Imágenes del DPI y Foto Adjunta</div>
+
+        <div class="upload-row">
+            <div class="upload-box">
+                <strong>DPI Frente (Obligatorio)</strong>
+                <input type="file" id="dpiFrontInput" name="dpi_front_image" accept="image/*" capture="environment">
+                <img id="previewFront" alt="Vista previa frente DPI">
+            </div>
+            <div class="upload-box">
+                <strong>DPI Reverso (Obligatorio)</strong>
+                <input type="file" id="dpiBackInput" name="dpi_back_image" accept="image/*" capture="environment">
+                <img id="previewBack" alt="Vista previa reverso DPI">
+            </div>
+        </div>
+
+        <div class="upload-box">
+            <strong>Foto de Rostro para Cotejo (Opcional)</strong>
+            <input type="file" id="faceFileInput" name="face_image" accept="image/*" capture="user">
+            <img id="previewFace" alt="Vista previa rostro">
+            <span style="font-size:11px; color:var(--text-muted);">Para monitoreo continuo con cámaras, usa la pestaña <a href="{{ url_for('rostro_en_vivo') }}" style="color:#7dd3fc;">Rostro en Vivo</a>.</span>
+        </div>
+
+        <div class="actions">
+            <button type="button" class="btn primary" id="btnLeerDpi">Leer DPI (OCR)</button>
+            <button type="button" class="btn success" id="btnGuardarDpi">Guardar y Sincronizar</button>
+            <button type="button" class="btn" id="btnLimpiarForm">Limpiar</button>
+        </div>
+
+        <div class="status-box" id="dpiStatus">Listo para leer o guardar un DPI.</div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-title">Datos Extraídos del DPI</div>
+        <div class="form-grid">
+            <div class="field">
+                <label for="cui">CUI (13 dígitos)</label>
+                <input type="text" id="cui" maxlength="13" placeholder="0000000000000">
+            </div>
+            <div class="field">
+                <label for="numSerie">Número de Serie</label>
+                <input type="text" id="numSerie" placeholder="Serie">
+            </div>
+            <div class="field">
+                <label for="versionDpi">Versión DPI</label>
+                <input type="text" id="versionDpi" placeholder="001">
+            </div>
+            <div class="field">
+                <label for="correlativoFrente">Correlativo Frente</label>
+                <input type="text" id="correlativoFrente" placeholder="001">
+            </div>
+            <div class="field">
+                <label for="nombre">Nombres</label>
+                <input type="text" id="nombre" placeholder="Nombres">
+            </div>
+            <div class="field">
+                <label for="apellido">Apellidos</label>
+                <input type="text" id="apellido" placeholder="Apellidos">
+            </div>
+            <div class="field">
+                <label for="sexo">Sexo</label>
+                <select id="sexo">
+                    <option value="">N/A</option>
+                    <option value="MASCULINO">MASCULINO</option>
+                    <option value="FEMENINO">FEMENINO</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="fechaNac">Fecha Nacimiento</label>
+                <input type="text" id="fechaNac" placeholder="01ENE1990">
+            </div>
+            <div class="field full">
+                <label for="vecindadLugarNac">Vecindad / Lugar de Nacimiento</label>
+                <input type="text" id="vecindadLugarNac" placeholder="Vecindad / Lugar">
+            </div>
+            <div class="field">
+                <label for="fechaVenc">Fecha Vencimiento</label>
+                <input type="text" id="fechaVenc" placeholder="01ENE2030">
+            </div>
+        </div>
+
+        <div class="panel-title" style="margin-top:6px;">Cámaras Disponibles en el Sistema</div>
+        <div class="cams-strip">
+            {% for cam in (cameras or []) %}
+                <span class="cam-pill"><strong>{{ cam.cam_id }}</strong> · {{ cam.name }}</span>
+            {% endfor %}
+        </div>
+    </section>
+</div>
+
+<script>
+(function () {
+    const frontInput = document.getElementById("dpiFrontInput");
+    const backInput = document.getElementById("dpiBackInput");
+    const faceInput = document.getElementById("faceFileInput");
+    const statusBox = document.getElementById("dpiStatus");
+
+    function bindPreview(inputEl, imgEl) {
+        inputEl.addEventListener("change", () => {
+            const file = inputEl.files && inputEl.files[0];
+            if (!file) {
+                imgEl.style.display = "none";
+                imgEl.src = "";
+                return;
+            }
+            imgEl.src = URL.createObjectURL(file);
+            imgEl.style.display = "block";
+        });
+    }
+
+    bindPreview(frontInput, document.getElementById("previewFront"));
+    bindPreview(backInput, document.getElementById("previewBack"));
+    bindPreview(faceInput, document.getElementById("previewFace"));
+
+    function getCoords(cb) {
+        if (!navigator.geolocation) return cb("No disponible", "No disponible");
+        navigator.geolocation.getCurrentPosition(
+            (pos) => cb(pos.coords.latitude.toFixed(6), pos.coords.longitude.toFixed(6)),
+            () => cb("No disponible", "No disponible"),
+            { timeout: 2500 }
+        );
+    }
+
+    document.getElementById("btnLeerDpi").addEventListener("click", () => {
+        const fFront = frontInput.files && frontInput.files[0];
+        const fBack = backInput.files && backInput.files[0];
+        if (!fFront || !fBack) {
+            statusBox.textContent = "Selecciona o captura el DPI frontal y el reverso antes de leer.";
+            return;
+        }
+        statusBox.textContent = "Procesando OCR del DPI...";
+        const fd = new FormData();
+        fd.append("dpi_front_image", fFront);
+        fd.append("dpi_back_image", fBack);
+
+        fetch("/api/leer-dpi", { method: "POST", body: fd })
+            .then((r) => r.json())
+            .then((d) => {
+                if (!d.success) {
+                    statusBox.textContent = d.error || "No se pudo leer el DPI.";
+                    return;
+                }
+                document.getElementById("cui").value = d.cui || "";
+                document.getElementById("numSerie").value = d.num_serie || "";
+                document.getElementById("versionDpi").value = d.version_dpi || "";
+                document.getElementById("correlativoFrente").value = d.correlativo_frente || "";
+                document.getElementById("nombre").value = d.nombre || "";
+                document.getElementById("apellido").value = d.apellido || "";
+                document.getElementById("sexo").value = d.sexo || "";
+                document.getElementById("fechaNac").value = d.fecha_nac || "";
+                document.getElementById("vecindadLugarNac").value = d.vecindad_lugar_nac || "";
+                document.getElementById("fechaVenc").value = d.fecha_venc || "";
+                statusBox.textContent = `Lectura completada. CUI detectado: ${d.cui || "N/A"}`;
+            })
+            .catch(() => {
+                statusBox.textContent = "Error de comunicación al leer el DPI.";
+            });
+    });
+
+    document.getElementById("btnGuardarDpi").addEventListener("click", () => {
+        const fFront = frontInput.files && frontInput.files[0];
+        const fBack = backInput.files && backInput.files[0];
+        if (!fFront || !fBack) {
+            statusBox.textContent = "Faltan las imágenes del DPI frontal o reverso.";
+            return;
+        }
+        statusBox.textContent = "Guardando registro...";
+        getCoords((lat, lon) => {
+            const fd = new FormData();
+            fd.append("dpi_front_image", fFront);
+            fd.append("dpi_back_image", fBack);
+            if (faceInput.files && faceInput.files[0]) {
+                fd.append("face_image", faceInput.files[0]);
+            }
+            fd.append("cui", document.getElementById("cui").value.trim());
+            fd.append("num_serie", document.getElementById("numSerie").value.trim());
+            fd.append("version_dpi", document.getElementById("versionDpi").value.trim());
+            fd.append("correlativo_frente", document.getElementById("correlativoFrente").value.trim());
+            fd.append("nombre", document.getElementById("nombre").value.trim());
+            fd.append("apellido", document.getElementById("apellido").value.trim());
+            fd.append("sexo", document.getElementById("sexo").value.trim());
+            fd.append("fecha_nac", document.getElementById("fechaNac").value.trim());
+            fd.append("vecindad_lugar_nac", document.getElementById("vecindadLugarNac").value.trim());
+            fd.append("fecha_venc", document.getElementById("fechaVenc").value.trim());
+            fd.append("lat", lat);
+            fd.append("lon", lon);
+
+            fetch("/api/guardar-dpi", { method: "POST", body: fd })
+                .then((r) => r.json())
+                .then((d) => {
+                    statusBox.textContent = d.message || d.error || "Proceso finalizado.";
+                })
+                .catch(() => {
+                    statusBox.textContent = "Error al guardar el registro DPI.";
+                });
+        });
+    });
+
+    document.getElementById("btnLimpiarForm").addEventListener("click", () => {
+        [frontInput, backInput, faceInput].forEach((el) => { el.value = ""; });
+        ["previewFront", "previewBack", "previewFace"].forEach((id) => {
+            const img = document.getElementById(id);
+            img.src = "";
+            img.style.display = "none";
+        });
+        ["cui", "numSerie", "versionDpi", "correlativoFrente", "nombre", "apellido", "fechaNac", "vecindadLugarNac", "fechaVenc"].forEach((id) => {
+            document.getElementById(id).value = "";
+        });
+        document.getElementById("sexo").value = "";
+        statusBox.textContent = "Formulario limpio.";
+    });
+})();
+</script>
+{% endblock %}

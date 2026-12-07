@@ -1,0 +1,250 @@
+{% extends "base.html" %}
+{% block title %}Ojo de Dios // Control de Agentes y RBAC{% endblock %}
+
+{% block extra_head %}
+<style>
+    .rbac-grid {
+        display: grid;
+        grid-template-columns: 370px 1fr;
+        gap: 18px;
+        align-items: start;
+    }
+    @media (max-width: 980px) { .rbac-grid { grid-template-columns: 1fr; } }
+
+    .section-title {
+        font-size: 13px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--text-secondary);
+        margin-bottom: 14px;
+    }
+    .f-label { display: block; font-size: 12px; font-weight: 500; color: var(--text-secondary); margin-top: 10px; }
+    .f-input, .f-select {
+        width: 100%;
+        margin-top: 5px;
+        padding: 9px 11px;
+        border-radius: 7px;
+        border: 1px solid var(--border-subtle);
+        background: var(--bg-app);
+        color: var(--text-primary);
+        font-size: 13px;
+    }
+    .f-input:focus, .f-select:focus { outline: none; border-color: var(--accent); }
+    .f-check { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 12px; color: var(--text-secondary); }
+    .btn-save {
+        width: 100%;
+        margin-top: 16px;
+        padding: 10px 14px;
+        border: none;
+        border-radius: 7px;
+        background: var(--accent-strong);
+        color: #fff;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .btn-save:hover { filter: brightness(1.08); }
+
+    .tbl-wrap { overflow-x: auto; }
+    table.exec-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .exec-table th {
+        text-align: left;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--text-muted);
+        padding: 10px 8px;
+        border-bottom: 1px solid var(--border-subtle);
+    }
+    .exec-table td {
+        padding: 10px 8px;
+        border-bottom: 1px solid rgba(36, 48, 68, 0.65);
+        color: var(--text-primary);
+    }
+    .pill-status {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 600;
+    }
+    .pill-activo { background: rgba(34, 197, 94, 0.15); color: #86efac; }
+    .pill-suspendido { background: rgba(239, 68, 68, 0.15); color: #fca5a5; }
+    .pill-rol { background: rgba(56, 189, 248, 0.14); color: #7dd3fc; }
+
+    .audit-panel {
+        margin-top: 12px;
+        background: var(--bg-app);
+        border: 1px solid var(--border-subtle);
+        border-radius: 8px;
+        padding: 12px;
+        max-height: 240px;
+        overflow-y: auto;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 12px;
+        color: #cbd5e1;
+    }
+    .audit-item { padding: 4px 0; border-bottom: 1px solid rgba(51, 65, 85, 0.35); }
+    .alert-box { margin-top: 12px; padding: 10px; border-radius: 7px; font-size: 12px; display: none; }
+    .alert-ok { display: block; background: rgba(34, 197, 94, 0.14); border: 1px solid rgba(34, 197, 94, 0.4); color: #bbf7d0; }
+    .alert-err { display: block; background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.4); color: #fecaca; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Control de Agentes y Permisos (RBAC)</h1>
+        <p>Gestión de operadores, asignación de turnos/puestos, estados y auditoría de sesión.</p>
+    </div>
+</div>
+
+<div class="rbac-grid">
+    <div class="card-surface">
+        <div class="section-title">Alta o Actualización</div>
+        {% if can_manage %}
+        <form id="agentForm">
+            <label class="f-label" for="agent_id">ID Agente (opcional)</label>
+            <input class="f-input" type="text" id="agent_id" name="agent_id" placeholder="Ej. AGT-0010">
+
+            <label class="f-label" for="username">Usuario *</label>
+            <input class="f-input" type="text" id="username" name="username" required placeholder="Ej. agente_turno1">
+
+            <label class="f-label" for="nombre_completo">Nombre completo *</label>
+            <input class="f-input" type="text" id="nombre_completo" name="nombre_completo" required placeholder="Nombre y apellido">
+
+            <label class="f-label" for="puesto_turno">Puesto / Turno *</label>
+            <input class="f-input" type="text" id="puesto_turno" name="puesto_turno" value="PUESTO_PRINCIPAL_T1" required>
+
+            <label class="f-label" for="rol">Rol RBAC</label>
+            <select class="f-select" id="rol" name="rol">
+                <option value="AGENTE">AGENTE — Operación DPI y vigilancia</option>
+                <option value="AUDITOR">AUDITOR — Consulta y supervisión</option>
+                <option value="ADMIN">ADMIN — Control total y usuarios</option>
+            </select>
+
+            <label class="f-label" for="estado">Estado</label>
+            <select class="f-select" id="estado" name="estado">
+                <option value="ACTIVO">ACTIVO</option>
+                <option value="SUSPENDIDO">SUSPENDIDO</option>
+            </select>
+
+            <label class="f-label" for="password">Contraseña (requerida al crear)</label>
+            <input class="f-input" type="password" id="password" name="password" placeholder="••••••••">
+
+            <label class="f-check">
+                <input type="checkbox" id="reset_totp" name="reset_totp">
+                Generar / rotar secreto 2FA (Google Authenticator)
+            </label>
+
+            <button type="submit" class="btn-save">Guardar Agente</button>
+        </form>
+        <div id="alertBox" class="alert-box"></div>
+        <div id="totpSecretBox" style="margin-top:10px; font-family:monospace; font-size:12px; color:#fde68a; word-break:break-all;"></div>
+        {% else %}
+        <p style="font-size:13px; color:var(--text-secondary);">
+            Tu rol actual (<strong>{{ current_agent.rol }}</strong>) es de consulta. Solo un <strong>ADMIN</strong> puede modificar cuentas o roles.
+        </p>
+        {% endif %}
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:18px;">
+        <div class="card-surface">
+            <div class="section-title">Directorio de Agentes</div>
+            <div class="tbl-wrap">
+                <table class="exec-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Usuario</th>
+                            <th>Nombre</th>
+                            <th>Puesto / Turno</th>
+                            <th>Rol</th>
+                            <th>Estado</th>
+                            <th>Último Acceso</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for ag in agents %}
+                        <tr>
+                            <td><strong>{{ ag.agent_id }}</strong></td>
+                            <td>{{ ag.username }}</td>
+                            <td>{{ ag.nombre_completo }}</td>
+                            <td>{{ ag.puesto_turno }}</td>
+                            <td><span class="pill-status pill-rol">{{ ag.rol }}</span></td>
+                            <td>
+                                <span class="pill-status {{ 'pill-activo' if ag.estado == 'ACTIVO' else 'pill-suspendido' }}">
+                                    {{ ag.estado }}
+                                </span>
+                            </td>
+                            <td style="color:var(--text-secondary); font-size:12px;">{{ ag.last_login or 'Sin registro' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card-surface" id="auditoria">
+            <div class="section-title" style="margin-bottom:4px;">Bitácora de Auditoría y 2FA</div>
+            <div class="audit-panel">
+                {% for line in audit_lines %}
+                <div class="audit-item">{{ line }}</div>
+                {% else %}
+                <div class="audit-item">No hay eventos registrados.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+{% if can_manage %}
+<script>
+    document.getElementById("agentForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const box = document.getElementById("alertBox");
+        const secretBox = document.getElementById("totpSecretBox");
+        box.className = "alert-box";
+        box.textContent = "";
+        secretBox.textContent = "";
+
+        const payload = {
+            agent_id: document.getElementById("agent_id").value.trim(),
+            username: document.getElementById("username").value.trim(),
+            nombre_completo: document.getElementById("nombre_completo").value.trim(),
+            puesto_turno: document.getElementById("puesto_turno").value.trim(),
+            rol: document.getElementById("rol").value,
+            estado: document.getElementById("estado").value,
+            password: document.getElementById("password").value,
+            reset_totp: document.getElementById("reset_totp").checked
+        };
+
+        try {
+            const res = await fetch("/api/agentes", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+                box.className = "alert-box alert-err";
+                box.textContent = data.error || "No se pudo guardar el agente.";
+                return;
+            }
+            box.className = "alert-box alert-ok";
+            box.textContent = data.message || "Agente guardado correctamente.";
+            if (data.agent && data.agent.totp_secret) {
+                secretBox.textContent = "Clave 2FA (" + data.agent.username + "): " + data.agent.totp_secret;
+            }
+            setTimeout(() => window.location.reload(), 900);
+        } catch {
+            box.className = "alert-box alert-err";
+            box.textContent = "Error de comunicación con el servidor.";
+        }
+    });
+</script>
+{% endif %}
+{% endblock %}

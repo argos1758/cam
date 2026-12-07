@@ -1,0 +1,1010 @@
+{% extends "base.html" %}
+{% block title %}Ojo de Dios // Consola de Vigilancia Multi-Cámara{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+    .tactical-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 10px;
+        padding: 10px 12px;
+        margin-bottom: 12px;
+        font-size: 12px;
+    }
+    .toolbar-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .mini-btn {
+        background: var(--bg-surface-2);
+        color: var(--text-primary);
+        border: 1px solid var(--border-strong);
+        border-radius: 6px;
+        padding: 5px 9px;
+        font-size: 11px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .mini-btn:hover { background: var(--bg-hover); }
+    .mini-btn.active { background: var(--accent-strong); border-color: var(--accent-strong); color: #fff; }
+    .mini-btn.danger { border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
+
+    .cam-config-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        background: var(--bg-app);
+        border: 1px solid var(--border-subtle);
+        border-radius: 8px;
+        padding: 8px 10px;
+        font-size: 11px;
+    }
+    .cam-input {
+        background: var(--bg-surface);
+        color: var(--text-primary);
+        border: 1px solid var(--border-strong);
+        border-radius: 6px;
+        padding: 6px 8px;
+        font-size: 12px;
+        min-width: 120px;
+    }
+    .cam-input.url-input { flex: 1; min-width: 180px; }
+    .cam-input.short-input { width: 95px; min-width: 80px; }
+
+    .tactical-shell {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 12px;
+        align-items: stretch;
+        min-height: calc(100vh - 165px);
+    }
+    .windows-grid { display: grid; gap: 10px; min-width: 0; align-items: stretch; }
+    .win-pane {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 10px;
+        padding: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        min-width: 0;
+        overflow: hidden;
+    }
+    .win-pane.minimized { display: none; }
+    .win-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding-bottom: 6px;
+        border-bottom: 1px solid var(--border-subtle);
+    }
+    .win-title {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--text-secondary);
+    }
+    .win-ctrl-btn {
+        background: var(--bg-surface-2);
+        color: var(--text-primary);
+        border: 1px solid var(--border-subtle);
+        border-radius: 5px;
+        padding: 2px 8px;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+    .win-splitter {
+        width: 8px;
+        cursor: col-resize;
+        border-radius: 6px;
+        position: relative;
+        align-self: stretch;
+        user-select: none;
+    }
+    .win-splitter::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 2px;
+        height: 36px;
+        border-radius: 2px;
+        background: var(--border-strong);
+    }
+    .win-splitter.hidden { display: none; }
+    .minimized-dock {
+        width: 205px;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 10px;
+        padding: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+    .dock-title {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--text-secondary);
+        padding-bottom: 6px;
+        border-bottom: 1px solid var(--border-subtle);
+    }
+    .dock-list { display: flex; flex-direction: column; gap: 6px; }
+    .dock-tab {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: var(--bg-surface-2);
+        border: 1px solid var(--border-strong);
+        color: var(--text-primary);
+        border-radius: 7px;
+        padding: 8px 10px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .dock-empty { font-size: 11px; color: var(--text-muted); line-height: 1.4; }
+
+    #map {
+        width: 100%;
+        height: 190px;
+        border-radius: 8px;
+        border: 1px solid var(--border-subtle);
+        background: #0b1019;
+        z-index: 1;
+    }
+    .metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .metric-card {
+        background: var(--bg-app);
+        border: 1px solid var(--border-subtle);
+        border-radius: 8px;
+        padding: 8px;
+        text-align: center;
+    }
+    .metric-val { font-size: 18px; font-weight: 800; color: #fff; }
+    .metric-lbl { font-size: 11px; color: var(--text-secondary); }
+
+    .timers-box {
+        background: var(--bg-app);
+        border: 1px solid var(--border-subtle);
+        border-radius: 8px;
+        padding: 8px 10px;
+        max-height: 165px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+    .timer-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 11px;
+        padding: 5px 7px;
+        border-radius: 6px;
+        background: var(--bg-surface-2);
+        border: 1px solid var(--border-subtle);
+    }
+    .timer-clock { font-family: monospace; font-weight: 700; color: #4ade80; }
+
+    .camera-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        background: var(--bg-app);
+        border: 1px solid var(--border-subtle);
+        padding: 7px 11px;
+        border-radius: 7px;
+        font-size: 12px;
+        flex-wrap: wrap;
+    }
+    .video-wrapper {
+        position: relative;
+        background: #070a0f;
+        border: 1px solid var(--border-subtle);
+        border-radius: 8px;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: 1;
+        min-height: 230px;
+    }
+    video, #ipCamImg {
+        width: 100%;
+        height: 100%;
+        max-height: 380px;
+        object-fit: contain;
+        display: block;
+        will-change: transform;
+    }
+
+    .multi-grid {
+        display: none;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 8px;
+        width: 100%;
+    }
+    .multi-grid.active { display: grid; }
+    .multi-tile {
+        background: #070a0f;
+        border: 1px solid var(--border-subtle);
+        border-radius: 8px;
+        padding: 6px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        cursor: pointer;
+    }
+    .multi-tile-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 11px;
+        font-weight: 700;
+        color: #cbd5e1;
+    }
+    .multi-tile img, .multi-tile video {
+        width: 100%;
+        height: 155px;
+        object-fit: cover;
+        border-radius: 6px;
+        background: #05080d;
+    }
+
+    .controls-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: var(--bg-app);
+        border: 1px solid var(--border-subtle);
+        padding: 8px 11px;
+        border-radius: 7px;
+        font-size: 12px;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    .btn-action {
+        background: var(--bg-surface-2);
+        color: var(--text-primary);
+        border: 1px solid var(--border-strong);
+        padding: 6px 11px;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .btn-action.primary { background: #16a34a; color: #fff; border-color: #16a34a; }
+
+    .filmstrip-box {
+        background: var(--bg-app);
+        border: 1px solid var(--border-subtle);
+        border-radius: 8px;
+        padding: 8px 10px;
+    }
+    .filmstrip-list {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        padding-top: 6px;
+        min-height: 92px;
+        align-items: center;
+    }
+    .shot-thumb {
+        flex: 0 0 auto;
+        width: 88px;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 6px;
+        padding: 4px;
+        text-align: center;
+        font-size: 10px;
+        cursor: pointer;
+    }
+    .shot-thumb img { width: 100%; height: 54px; object-fit: cover; border-radius: 4px; margin-bottom: 3px; }
+
+    .detections-feed {
+        flex: 1;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        max-height: 460px;
+    }
+    .det-card {
+        background: var(--bg-app);
+        border: 1px solid var(--border-subtle);
+        border-left: 4px solid #f59e0b;
+        border-radius: 7px;
+        padding: 8px 10px;
+        font-size: 12px;
+    }
+    .det-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-weight: 700; margin-bottom: 4px; }
+    .badge { padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; }
+    .badge.unknown { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+    .det-meta { color: var(--text-secondary); font-size: 11px; line-height: 1.4; }
+    .det-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; }
+    .zoom-btn {
+        background: var(--bg-surface-2);
+        color: #7dd3fc;
+        border: 1px solid rgba(56, 189, 248, 0.35);
+        border-radius: 5px;
+        padding: 3px 8px;
+        font-size: 11px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .zoom-modal {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 2000;
+        background: rgba(4, 7, 13, 0.86);
+        align-items: center;
+        justify-content: center;
+        padding: 14px;
+    }
+    .zoom-modal.open { display: flex; }
+    .zoom-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-strong);
+        border-radius: 12px;
+        width: min(760px, 96vw);
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+    .zoom-stage {
+        position: relative;
+        width: 100%;
+        height: 360px;
+        overflow: hidden;
+        border-radius: 8px;
+        background: #06090f;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: grab;
+    }
+    #zoomImg { max-width: 100%; max-height: 100%; transform-origin: center center; user-select: none; pointer-events: none; }
+
+    @media (max-width: 1050px) {
+        .tactical-shell { grid-template-columns: 1fr; min-height: auto; }
+        .minimized-dock { width: 100%; }
+        .win-splitter { display: none; }
+    }
+    @media (max-width: 640px) {
+        .cam-input, .cam-input.url-input, .cam-input.short-input { width: 100%; min-width: 0; }
+        .multi-grid { grid-template-columns: 1fr; }
+        .zoom-stage { height: 240px; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="tactical-toolbar">
+    <div class="toolbar-group">
+        <strong style="color:#7dd3fc;">OJO DE DIOS // MULTI-CÁMARA</strong>
+        <span style="font-family:monospace; color:var(--text-secondary);" id="clock">--:--:--</span>
+    </div>
+
+    <div class="toolbar-group" id="camButtonsBar"></div>
+
+    <div class="toolbar-group">
+        <button type="button" class="mini-btn active" id="btnModeSingle" onclick="setViewMode('single')">1 Cámara</button>
+        <button type="button" class="mini-btn" id="btnModeGrid" onclick="setViewMode('grid')">Todas Juntas</button>
+        <button type="button" class="mini-btn danger" onclick="clearSessionState()">Limpiar historial</button>
+    </div>
+</div>
+
+<div class="tactical-shell">
+    <div class="windows-grid" id="windowsGrid">
+        <section class="win-pane" id="win-map" data-win="map">
+            <div class="win-head">
+                <span class="win-title">1. Mapa y Cronómetros</span>
+                <button type="button" class="win-ctrl-btn" onclick="minimizeWindow('map')">—</button>
+            </div>
+            <div id="map"></div>
+            <div class="metric-grid">
+                <div class="metric-card">
+                    <div class="metric-val" id="count-faces">0</div>
+                    <div class="metric-lbl">En seguimiento</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-val" id="count-matches" style="color:#4ade80;">0</div>
+                    <div class="metric-lbl">Coincidencias</div>
+                </div>
+            </div>
+            <div>
+                <div class="win-title" style="margin-bottom:6px;">Cronómetros Activos (Todas las Cámaras)</div>
+                <div class="timers-box" id="activeTimersList">
+                    <div style="font-size:11px; color:var(--text-muted);">Sin personas en seguimiento activo.</div>
+                </div>
+            </div>
+        </section>
+
+        <div class="win-splitter" id="splitter-1" data-left="map" data-right="camera"></div>
+
+        <section class="win-pane" id="win-camera" data-win="camera">
+            <div class="win-head">
+                <span class="win-title">2. Cámara en Vivo</span>
+                <button type="button" class="win-ctrl-btn" onclick="minimizeWindow('camera')">—</button>
+            </div>
+
+            <div class="camera-header">
+                <span><strong id="activeCamLabel">CAM-01 // Flujo en Tiempo Real</strong></span>
+                <span id="match-banner" style="color:#38bdf8;font-weight:700;">Listo</span>
+            </div>
+
+            <div class="cam-config-bar" id="camConfigBar">
+                <input type="text" class="cam-input short-input" id="camIdInput" value="CAM-03" placeholder="ID (CAM-03)">
+                <input type="text" class="cam-input" id="camNameInput" value="Cámara 3" placeholder="Nombre">
+                <input type="text" class="cam-input url-input" id="camUrlInput" value="" placeholder="rtsp://admin:pass@ip:554/... o http://...">
+                <button type="button" class="mini-btn" onclick="saveCameraConfig()">Guardar / Agregar</button>
+            </div>
+
+            <div class="video-wrapper" id="video-wrapper">
+                <video id="video" autoplay playsinline muted></video>
+                <img id="ipCamImg" src="" alt="Vista Cámara IP" style="display:none;">
+            </div>
+
+            <div class="multi-grid" id="multiCamGrid"></div>
+
+            <div class="controls-bar">
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button type="button" class="btn-action" id="start-cam-btn">Activar Cámara</button>
+                    <button type="button" class="btn-action primary" id="toggle-scan-btn">Pausar Escaneo</button>
+                    <button type="button" class="btn-action" id="force-scan-btn">Analizar Ahora</button>
+                </div>
+                <span style="color:var(--text-secondary);font-family:monospace;" id="last-scan-time">Último análisis: --:--:--</span>
+            </div>
+
+            <div class="filmstrip-box">
+                <div class="win-title">Tomas al Detectar / Reaparecer (Clic para Zoom)</div>
+                <div class="filmstrip-list" id="filmstrip">
+                    <span style="color:var(--text-muted);font-size:12px;">Se capturará 1 foto cuando aparezca una persona.</span>
+                </div>
+            </div>
+        </section>
+
+        <div class="win-splitter" id="splitter-2" data-left="camera" data-right="feed"></div>
+
+        <section class="win-pane" id="win-feed" data-win="feed">
+            <div class="win-head">
+                <span class="win-title">3. Registro y Eventos</span>
+                <button type="button" class="win-ctrl-btn" onclick="minimizeWindow('feed')">—</button>
+            </div>
+            <div class="detections-feed" id="detections-feed">
+                <div class="det-meta">Los ingresos, salidas con cronómetro y reapariciones aparecerán aquí.</div>
+            </div>
+        </section>
+    </div>
+
+    <aside class="minimized-dock" id="minimizedDock">
+        <div class="dock-title">Pestañas Reducidas</div>
+        <div class="dock-list" id="dockList">
+            <div class="dock-empty" id="dockEmpty">Usa <strong>—</strong> para reducir paneles.</div>
+        </div>
+    </aside>
+</div>
+
+<div class="zoom-modal" id="zoomModal">
+    <div class="zoom-card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong id="zoomTitle" style="font-size:14px;">Inspección con Zoom</strong>
+            <button type="button" class="mini-btn" onclick="closeZoom()">✕ Cerrar</button>
+        </div>
+        <div class="zoom-stage" id="zoomStage">
+            <img id="zoomImg" src="" alt="Vista ampliada">
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div style="display:flex; gap:6px;">
+                <button type="button" class="mini-btn" onclick="setZoom(zoomScale - 0.5)">-</button>
+                <button type="button" class="mini-btn" onclick="setZoom(1)">1x</button>
+                <button type="button" class="mini-btn" onclick="setZoom(2)">2x</button>
+                <button type="button" class="mini-btn" onclick="setZoom(3.5)">3.5x</button>
+                <button type="button" class="mini-btn" onclick="setZoom(zoomScale + 0.5)">+</button>
+            </div>
+            <span id="zoomLevelLabel" style="font-family:monospace; font-size:12px; color:var(--text-secondary);">Zoom: 1.0x</span>
+        </div>
+    </div>
+</div>
+
+<canvas id="capture-canvas" style="display:none;"></canvas>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function () {
+    const STORAGE_KEY = "ojo_de_dios_session_v5";
+    const WIN_LABELS = { map: "Mapa", camera: "Cámara", feed: "Registro" };
+
+    let camerasList = {{ (cameras or []) | tojson }};
+    let selectedCam = "CAM-01";
+    let viewMode = "single";
+    let winState = {
+        map: { visible: true, fr: 1.0 },
+        camera: { visible: true, fr: 1.8 },
+        feed: { visible: true, fr: 1.15 }
+    };
+    let activeTracks = [];
+    let eventsList = [];
+    let snapshotsList = [];
+    let totalMatches = 0;
+
+    let lastCamsSig = "";
+    let lastEventsSig = "";
+    let lastSnapsSig = "";
+    let lastTimersSig = "";
+    let ipImgLoading = false;
+    let ipFrameTimer = null;
+    let gridTimer = null;
+
+    const gridEl = document.getElementById("windowsGrid");
+    const dockListEl = document.getElementById("dockList");
+    const dockEmptyEl = document.getElementById("dockEmpty");
+    const videoEl = document.getElementById("video");
+    const ipCamImgEl = document.getElementById("ipCamImg");
+    const videoWrapperEl = document.getElementById("video-wrapper");
+    const multiGridEl = document.getElementById("multiCamGrid");
+    const captureCanvas = document.getElementById("capture-canvas");
+
+    function scheduleNextIpFrame(delayMs = 200) {
+        if (ipFrameTimer) clearTimeout(ipFrameTimer);
+        if (viewMode !== "single" || selectedCam === "CAM-01" || document.hidden) return;
+        ipFrameTimer = setTimeout(refreshIpCamFrame, delayMs);
+    }
+
+    ipCamImgEl.onload = () => {
+        ipImgLoading = false;
+        scheduleNextIpFrame(200);
+    };
+    ipCamImgEl.onerror = () => {
+        ipImgLoading = false;
+        scheduleNextIpFrame(600);
+    };
+
+    function persistLocal() {
+        try {
+            sessionStorage.setItem(STORAGE_KEY, JSON.stringify({
+                selectedCam, viewMode, winState, activeTracks, eventsList, snapshotsList, totalMatches
+            }));
+        } catch (_) {}
+    }
+
+    function formatClockSec(sec) {
+        const total = Math.max(0, Math.floor(Number(sec) || 0));
+        const m = String(Math.floor(total / 60)).padStart(2, "0");
+        const s = String(total % 60).padStart(2, "0");
+        return `${m}:${s}`;
+    }
+
+    function renderCameraButtons(force = false) {
+        const sig = JSON.stringify(camerasList.map(c => [c.cam_id, c.status, c.name]));
+        if (!force && sig === lastCamsSig) return;
+        lastCamsSig = sig;
+
+        const bar = document.getElementById("camButtonsBar");
+        if (!bar) return;
+        bar.innerHTML = camerasList.map(cam => {
+            const cid = cam.cam_id;
+            const activeCls = (viewMode === "single" && cid === selectedCam) ? "mini-btn active" : "mini-btn";
+            const st = cam.status && cid !== "CAM-01" ? ` (${cam.status})` : "";
+            return `<button type="button" class="${activeCls}" onclick="selectCamera('${cid}')">${cid}${st}</button>`;
+        }).join("");
+    }
+
+    function syncCameraInputsForSelected() {
+        const cam = camerasList.find(c => c.cam_id === selectedCam);
+        if (!cam) return;
+        document.getElementById("camIdInput").value = cam.cam_id || "";
+        document.getElementById("camNameInput").value = cam.name || "";
+        document.getElementById("camUrlInput").value = cam.url || "";
+        document.getElementById("activeCamLabel").textContent = viewMode === "grid"
+            ? `MOSAICO // ${camerasList.length} Cámaras Simultáneas`
+            : `${cam.cam_id} // ${cam.name || "Cámara"}`;
+    }
+
+    function renderMultiGridTiles() {
+        multiGridEl.innerHTML = camerasList.map(cam => {
+            const cid = cam.cam_id;
+            if (cid === "CAM-01") {
+                return `
+                    <div class="multi-tile" onclick="selectCamera('${cid}'); setViewMode('single');">
+                        <div class="multi-tile-head"><span>${cid}</span><span>Local</span></div>
+                        <canvas id="gridMirrorCam1" style="width:100%;height:155px;object-fit:cover;border-radius:6px;background:#05080d;"></canvas>
+                    </div>
+                `;
+            }
+            return `
+                <div class="multi-tile" onclick="selectCamera('${cid}'); setViewMode('single');">
+                    <div class="multi-tile-head"><span>${cid}</span><span>${cam.status || "IP"}</span></div>
+                    <img data-grid-cam="${cid}" src="/api/vigilancia/cam/${encodeURIComponent(cid)}/frame.jpg?t=${Date.now()}" alt="${cid}">
+                </div>
+            `;
+        }).join("");
+    }
+
+    function tickMultiGridFrames() {
+        if (viewMode !== "grid" || document.hidden) return;
+        const m1 = document.getElementById("gridMirrorCam1");
+        if (m1 && videoEl.videoWidth && videoEl.videoHeight) {
+            m1.width = 320;
+            m1.height = 180;
+            m1.getContext("2d").drawImage(videoEl, 0, 0, 320, 180);
+        }
+        multiGridEl.querySelectorAll("img[data-grid-cam]").forEach(img => {
+            if (img.dataset.loading === "1") return;
+            img.dataset.loading = "1";
+            const cid = img.dataset.gridCam;
+            img.onload = () => { img.dataset.loading = "0"; };
+            img.onerror = () => { img.dataset.loading = "0"; };
+            img.src = `/api/vigilancia/cam/${encodeURIComponent(cid)}/frame.jpg?t=${Date.now()}`;
+        });
+    }
+
+    window.setViewMode = function (mode) {
+        viewMode = mode === "grid" ? "grid" : "single";
+        document.getElementById("btnModeSingle").classList.toggle("active", viewMode === "single");
+        document.getElementById("btnModeGrid").classList.toggle("active", viewMode === "grid");
+
+        if (viewMode === "grid") {
+            videoWrapperEl.style.display = "none";
+            multiGridEl.classList.add("active");
+            if (ipFrameTimer) clearTimeout(ipFrameTimer);
+            renderMultiGridTiles();
+            tickMultiGridFrames();
+            if (gridTimer) clearInterval(gridTimer);
+            gridTimer = setInterval(tickMultiGridFrames, 450);
+        } else {
+            multiGridEl.classList.remove("active");
+            videoWrapperEl.style.display = "flex";
+            if (gridTimer) { clearInterval(gridTimer); gridTimer = null; }
+            window.selectCamera(selectedCam);
+        }
+        syncCameraInputsForSelected();
+        renderCameraButtons(true);
+        persistLocal();
+    };
+
+    function renderMinimizedDock() {
+        const hiddenKeys = ["map", "camera", "feed"].filter(k => !winState[k].visible);
+        dockListEl.innerHTML = "";
+        if (!hiddenKeys.length) {
+            dockListEl.appendChild(dockEmptyEl);
+            dockEmptyEl.style.display = "block";
+            return;
+        }
+        dockEmptyEl.style.display = "none";
+        hiddenKeys.forEach(key => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "dock-tab";
+            btn.innerHTML = `<span>${WIN_LABELS[key]}</span><span>+ Restaurar</span>`;
+            btn.onclick = () => { winState[key].visible = true; recalculateLayout(); persistLocal(); };
+            dockListEl.appendChild(btn);
+        });
+    }
+
+    function recalculateLayout() {
+        if (window.innerWidth <= 1050) {
+            gridEl.style.gridTemplateColumns = "1fr";
+            document.querySelectorAll(".win-splitter").forEach(sp => sp.classList.add("hidden"));
+            renderMinimizedDock();
+            return;
+        }
+        const visibleKeys = ["map", "camera", "feed"].filter(k => winState[k].visible);
+        const tracks = [];
+        visibleKeys.forEach((key, idx) => {
+            document.getElementById(`win-${key}`).classList.remove("minimized");
+            tracks.push(`${winState[key].fr.toFixed(2)}fr`);
+            if (idx < visibleKeys.length - 1) {
+                const sp = document.querySelector(`.win-splitter[data-left="${key}"]`);
+                if (sp) { sp.dataset.right = visibleKeys[idx + 1]; sp.classList.remove("hidden"); tracks.push("8px"); }
+            }
+        });
+        ["map", "camera", "feed"].forEach(key => {
+            if (!winState[key].visible) document.getElementById(`win-${key}`).classList.add("minimized");
+        });
+        gridEl.style.gridTemplateColumns = tracks.length ? tracks.join(" ") : "1fr";
+        renderMinimizedDock();
+    }
+
+    window.addEventListener("resize", recalculateLayout);
+
+    window.minimizeWindow = function (key) {
+        if (["map", "camera", "feed"].filter(k => winState[k].visible).length <= 1) return;
+        winState[key].visible = false;
+        recalculateLayout();
+        persistLocal();
+    };
+
+    window.selectCamera = function (camId) {
+        selectedCam = camId;
+        renderCameraButtons(true);
+        syncCameraInputsForSelected();
+        if (viewMode === "single") {
+            if (camId === "CAM-01") {
+                videoEl.style.display = "block";
+                ipCamImgEl.style.display = "none";
+                if (ipFrameTimer) clearTimeout(ipFrameTimer);
+            } else {
+                videoEl.style.display = "none";
+                ipCamImgEl.style.display = "block";
+                ipImgLoading = false;
+                refreshIpCamFrame();
+            }
+        }
+        persistLocal();
+    };
+
+    window.saveCameraConfig = function () {
+        const camId = (document.getElementById("camIdInput").value || "").trim().toUpperCase();
+        const name = (document.getElementById("camNameInput").value || camId).trim();
+        const url = (document.getElementById("camUrlInput").value || "").trim();
+        if (!camId) return;
+        const sourceType = camId === "CAM-01" && !url ? "browser" : "rtsp";
+
+        fetch("/api/vigilancia/camaras", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ cam_id: camId, name, url, source_type: sourceType })
+        })
+        .then(r => r.json())
+        .then(d => {
+            if (d.success) {
+                camerasList = d.cameras || camerasList;
+                selectedCam = camId;
+                document.getElementById("match-banner").textContent = `${camId} guardada`;
+                window.selectCamera(camId);
+                if (viewMode === "grid") renderMultiGridTiles();
+            }
+        });
+    };
+
+    function refreshIpCamFrame() {
+        if (viewMode !== "single" || selectedCam === "CAM-01" || ipImgLoading || document.hidden) return;
+        ipImgLoading = true;
+        ipCamImgEl.src = `/api/vigilancia/cam/${encodeURIComponent(selectedCam)}/frame.jpg?t=${Date.now()}`;
+    }
+
+    let zoomScale = 1, panX = 0, panY = 0, dragStart = null;
+    const zoomModal = document.getElementById("zoomModal");
+    const zoomImg = document.getElementById("zoomImg");
+    const zoomStage = document.getElementById("zoomStage");
+    window.setZoom = function (val) {
+        zoomScale = Math.max(1, Math.min(4.5, Number(val) || 1));
+        if (zoomScale === 1) { panX = 0; panY = 0; }
+        zoomImg.style.transform = `translate(${panX}px, ${panY}px) scale(${zoomScale})`;
+        document.getElementById("zoomLevelLabel").textContent = `Zoom: ${zoomScale.toFixed(1)}x`;
+    };
+    window.openZoom = function (src, title) {
+        if (!src) return;
+        document.getElementById("zoomTitle").textContent = title || "Inspección con Zoom";
+        zoomImg.src = src;
+        setZoom(2.0);
+        zoomModal.classList.add("open");
+    };
+    window.closeZoom = function () { zoomModal.classList.remove("open"); };
+    zoomStage.addEventListener("mousedown", (e) => {
+        if (zoomScale <= 1) return;
+        dragStart = { x: e.clientX - panX, y: e.clientY - panY };
+    });
+    window.addEventListener("mousemove", (e) => {
+        if (!dragStart) return;
+        panX = e.clientX - dragStart.x;
+        panY = e.clientY - dragStart.y;
+        zoomImg.style.transform = `translate(${panX}px, ${panY}px) scale(${zoomScale})`;
+    });
+    window.addEventListener("mouseup", () => { dragStart = null; });
+
+    function renderActiveTimers(force = false) {
+        document.getElementById("count-faces").textContent = String(activeTracks.length);
+        document.getElementById("count-matches").textContent = String(totalMatches);
+        const box = document.getElementById("activeTimersList");
+        if (!activeTracks.length) {
+            if (force || lastTimersSig !== "empty") {
+                lastTimersSig = "empty";
+                box.innerHTML = `<div style="font-size:11px; color:var(--text-muted);">Sin personas en seguimiento activo.</div>`;
+            }
+            return;
+        }
+        const nowSec = Date.now() / 1000;
+        const rows = activeTracks.map(t => {
+            const elapsed = Math.max(0, nowSec - Number(t.first_seen || nowSec));
+            return {
+                id: t.track_id,
+                cam: t.cam_id || "CAM-01",
+                label: t.label || t.track_id,
+                cycle: t.cycle || 1,
+                clock: formatClockSec(elapsed)
+            };
+        });
+        const sig = JSON.stringify(rows);
+        if (!force && sig === lastTimersSig) return;
+        lastTimersSig = sig;
+        box.innerHTML = rows.map(r => `
+            <div class="timer-row">
+                <span><strong>[${r.cam}]</strong> ${r.label} (#${r.cycle})</span>
+                <span class="timer-clock">${r.clock}</span>
+            </div>
+        `).join("");
+    }
+
+    function renderFilmstrip(force = false) {
+        const sig = JSON.stringify(snapshotsList.map(s => [s.url, s.title]));
+        if (!force && sig === lastSnapsSig) return;
+        lastSnapsSig = sig;
+
+        const list = document.getElementById("filmstrip");
+        if (!snapshotsList.length) {
+            list.innerHTML = `<span style="color:var(--text-muted);font-size:12px;">Se capturará 1 foto cuando aparezca una persona.</span>`;
+            return;
+        }
+        list.innerHTML = snapshotsList.map(s => `
+            <div class="shot-thumb" onclick="openZoom('${s.url}', '${(s.title || '').replace(/'/g, '')}')">
+                <img src="${s.url}" alt="${s.title || 'Captura'}">
+                <div>${s.title || s.timestamp}</div>
+            </div>
+        `).join("");
+    }
+
+    function renderEvents(force = false) {
+        const sig = JSON.stringify(eventsList.map(e => [e.id, e.badge]));
+        if (!force && sig === lastEventsSig) return;
+        lastEventsSig = sig;
+
+        const feed = document.getElementById("detections-feed");
+        if (!eventsList.length) {
+            feed.innerHTML = `<div class="det-meta">Los ingresos, salidas con cronómetro y reapariciones aparecerán aquí.</div>`;
+            return;
+        }
+        feed.innerHTML = eventsList.map(ev => `
+            <div class="det-card">
+                <div class="det-top">
+                    <span>${ev.title}</span>
+                    <span class="badge unknown">${ev.badge || ev.timestamp}</span>
+                </div>
+                <div class="det-meta">${(ev.meta || []).join("<br>")}</div>
+                ${ev.snapshot_url ? `
+                    <div class="det-foot">
+                        <span style="font-size:10px; color:var(--text-muted);">Foto de aparición</span>
+                        <button type="button" class="zoom-btn" onclick="openZoom('${ev.snapshot_url}', '${(ev.title || '').replace(/'/g, '')}')">🔍 Zoom</button>
+                    </div>
+                ` : ""}
+            </div>
+        `).join("");
+    }
+
+    window.clearSessionState = function () {
+        fetch("/api/vigilancia/limpiar", { method: "POST" }).then(() => {
+            activeTracks = []; eventsList = []; snapshotsList = []; totalMatches = 0;
+            sessionStorage.removeItem(STORAGE_KEY);
+            renderActiveTimers(true); renderFilmstrip(true); renderEvents(true);
+        });
+    };
+
+    try {
+        const cached = JSON.parse(sessionStorage.getItem(STORAGE_KEY) || "null");
+        if (cached) {
+            if (cached.winState) winState = cached.winState;
+            activeTracks = cached.activeTracks || [];
+            eventsList = cached.eventsList || [];
+            snapshotsList = cached.snapshotsList || [];
+            totalMatches = cached.totalMatches || 0;
+            if (cached.selectedCam) selectedCam = cached.selectedCam;
+            if (cached.viewMode) viewMode = cached.viewMode;
+        }
+    } catch (_) {}
+
+    recalculateLayout();
+    renderCameraButtons(true);
+    renderActiveTimers(true);
+    renderFilmstrip(true);
+    renderEvents(true);
+    window.setViewMode(viewMode);
+
+    let pollingInFlight = false;
+    function pollServerState() {
+        if (pollingInFlight) return;
+        pollingInFlight = true;
+        fetch("/api/vigilancia/estado")
+            .then(r => r.json())
+            .then(data => {
+                if (!data.success) return;
+                if (Array.isArray(data.cameras) && data.cameras.length) {
+                    camerasList = data.cameras;
+                    renderCameraButtons(false);
+                }
+                activeTracks = data.active_tracks || [];
+                eventsList = data.events || [];
+                snapshotsList = data.snapshots || [];
+                totalMatches = data.total_matches || 0;
+                renderActiveTimers(false);
+                renderFilmstrip(false);
+                renderEvents(false);
+                persistLocal();
+            })
+            .catch(() => {})
+            .finally(() => { pollingInFlight = false; });
+    }
+
+    pollServerState();
+    setInterval(pollServerState, 1500);
+    setInterval(() => { if (activeTracks.length) renderActiveTimers(false); }, 1000);
+    setInterval(() => {
+        const clockEl = document.getElementById("clock");
+        if (clockEl) clockEl.innerText = new Date().toTimeString().split(" ")[0];
+    }, 1000);
+
+    try {
+        if (typeof L !== "undefined") {
+            const map = L.map("map").setView([14.6349, -90.5069], 14);
+            L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OSM", maxZoom: 19 }).addTo(map);
+            camerasList.forEach(c => {
+                if (typeof c.lat === "number" && typeof c.lon === "number") {
+                    L.circleMarker([c.lat, c.lon], { radius: 7, color: "#38bdf8", fillColor: "#38bdf8", fillOpacity: 0.85 })
+                        .addTo(map).bindPopup(`${c.cam_id}: ${c.name || ""}`);
+                }
+            });
+        }
+    } catch (_) {}
+
+    let scanningEnabled = true, enviando = false;
+    async function iniciarCamara() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
+            videoEl.srcObject = stream;
+        } catch (_) {}
+    }
+
+    function ejecutarAnalisisCam1() {
+        if (selectedCam !== "CAM-01" || !videoEl.videoWidth || !videoEl.videoHeight || enviando) return;
+        enviando = true;
+        const vw = videoEl.videoWidth, vh = videoEl.videoHeight;
+        captureCanvas.width = vw; captureCanvas.height = vh;
+        captureCanvas.getContext("2d").drawImage(videoEl, 0, 0, vw, vh);
+        captureCanvas.toBlob((blob) => {
+            if (!blob) { enviando = false; return; }
+            const fd = new FormData();
+            fd.append("image", blob, "frame.jpg");
+            fd.append("cam_id", "CAM-01");
+            fetch("/recognize", { method: "POST", body: fd })
+                .then(r => r.json())
+                .then(data => {
+                    document.getElementById("last-scan-time").innerText = `Último análisis: ${new Date().toTimeString().split(" ")[0]}`;
+                    if (!data.success) return;
+                    activeTracks = data.active_tracks || activeTracks;
+                    eventsList = data.events || eventsList;
+                    snapshotsList = data.snapshots || snapshotsList;
+                    renderActiveTimers(false); renderFilmstrip(false); renderEvents(false); persistLocal();
+                })
+                .catch(() => {})
+                .finally(() => { enviando = false; });
+        }, "image/jpeg", 0.80);
+    }
+
+    document.getElementById("start-cam-btn").addEventListener("click", iniciarCamara);
+    document.getElementById("toggle-scan-btn").addEventListener("click", (e) => {
+        scanningEnabled = !scanningEnabled;
+        e.target.innerText = scanningEnabled ? "Pausar Escaneo" : "Reanudar Escaneo";
+    });
+    document.getElementById("force-scan-btn").addEventListener("click", ejecutarAnalisisCam1);
+
+    iniciarCamara();
+    setInterval(() => { if (scanningEnabled) ejecutarAnalisisCam1(); }, 1800);
+})();
+</script>
+{% endblock %}

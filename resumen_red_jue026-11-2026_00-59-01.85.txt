@@ -1,0 +1,45 @@
+============================================================================
+  REPORTE DE ESCANEO DE RED - SEGMENTO 192.168.1.0/24
+  Fecha y Hora: jue 26/11/2026  0:59:09.21
+============================================================================
+
+----------------------------------------------------------------------------
+[+] HOST ACTIVO : 192.168.1.1
+    Nombre      : ping
+    SO Estimado : Linux / Unix / IoT / Movil (TTL=1ms)
+    MAC NetBIOS : N/A
+    Puertos TCP : 53, 80, 443
+----------------------------------------------------------------------------
+[+] HOST ACTIVO : 192.168.1.4
+    Nombre      : ping
+    SO Estimado : Linux / Unix / IoT / Movil (TTL=109ms)
+    MAC NetBIOS : N/A
+    Puertos TCP : Ninguno comun
+----------------------------------------------------------------------------
+[+] HOST ACTIVO : 192.168.1.51
+    Nombre      : ping
+    SO Estimado : Windows (TTL=128)
+    MAC NetBIOS : N/A
+    Puertos TCP : 135, 139, 445
+----------------------------------------------------------------------------
+[+] HOST ACTIVO : 192.168.1.66
+    Nombre      : ping
+    SO Estimado : Linux / Unix / IoT / Movil (TTL=15ms)
+    MAC NetBIOS : N/A
+    Puertos TCP : 22, 80, 443
+----------------------------------------------------------------------------
+[+] HOST ACTIVO : 192.168.1.69
+    Nombre      : ping
+    SO Estimado : Dispositivo de Red / Router / Cisco (TTL=6ms)
+    MAC NetBIOS : N/A
+    Puertos TCP : 80
+----------------------------------------------------------------------------
+[+] HOST ACTIVO : 192.168.1.108
+    Nombre      : ping
+    SO Estimado : Dispositivo de Red / Router / Cisco (TTL=N/A)
+    MAC NetBIOS : N/A
+    Puertos TCP : Ninguno comun
+
+============================================================================
+RESUMEN FINAL: 6 equipos activos detectados en 192.168.1.0/24
+============================================================================

@@ -1,0 +1,26 @@
+2026-11-24 02:43:04 | user=admin_seguridad | rol=ADMIN | action=LOGIN_OK | detail=agent_id=AGT-0001
+2026-11-24 02:43:23 | user=admin_seguridad | rol=ADMIN | action=2FA_OK | detail=agent_id=AGT-0001
+2026-11-24 02:45:04 | user=admin_seguridad | rol=ADMIN | action=LOGOUT | detail=agent_id=AGT-0001
+2026-11-24 02:45:20 | user=admin_seguridad | rol=ADMIN | action=LOGIN_OK | detail=agent_id=AGT-0001
+2026-11-24 02:45:27 | user=admin_seguridad | rol=ADMIN | action=2FA_FAIL | detail=
+2026-11-24 02:45:35 | user=admin_seguridad | rol=ADMIN | action=2FA_OK | detail=agent_id=AGT-0001
+2026-11-24 02:46:54 | user=admin_seguridad | rol=ADMIN | action=AGENT_SAVE | detail=target=agente1 id=AGT-0002 rol=AUDITOR estado=ACTIVO
+2026-11-24 02:47:54 | user=admin_seguridad | rol=ADMIN | action=AGENT_SAVE | detail=target=agente2 id=AGT-0003 rol=AGENTE estado=ACTIVO
+2026-11-24 02:48:09 | user=admin_seguridad | rol=ADMIN | action=LOGOUT | detail=agent_id=AGT-0001
+2026-11-24 02:48:16 | user=agente1 | rol=AUDITOR | action=LOGIN_OK | detail=agent_id=AGT-0002
+2026-11-24 02:48:52 | user=agente1 | rol=AUDITOR | action=2FA_OK | detail=agent_id=AGT-0002
+2026-11-24 02:49:13 | user=agente1 | rol=AUDITOR | action=LOGOUT | detail=agent_id=AGT-0002
+2026-11-24 02:49:22 | user=agente2 | rol=AGENTE | action=LOGIN_OK | detail=agent_id=AGT-0003
+2026-11-24 02:49:34 | user=agente2 | rol=AGENTE | action=2FA_FAIL | detail=
+2026-11-24 02:49:42 | user=agente2 | rol=AGENTE | action=2FA_FAIL | detail=
+2026-11-24 02:50:10 | user=agente2 | rol=AGENTE | action=2FA_OK | detail=agent_id=AGT-0003
+2026-11-24 02:52:36 | user=admin_seguridad | rol=ADMIN | action=LOGIN_OK | detail=agent_id=AGT-0001
+2026-11-24 02:52:46 | user=admin_seguridad | rol=ADMIN | action=2FA_OK | detail=agent_id=AGT-0001
+2026-11-24 18:05:42 | user=admin_seguridad | rol=ADMIN | action=LOGIN_OK | detail=agent_id=AGT-0001
+2026-11-24 18:07:01 | user=agente1 | rol=AUDITOR | action=LOGIN_OK | detail=agent_id=AGT-0002
+2026-11-24 18:17:18 | user=agente1 | rol=AUDITOR | action=2FA_OK | detail=agent_id=AGT-0002
+2026-11-24 18:17:46 | user=agente1 | rol=AUDITOR | action=LOGOUT | detail=agent_id=AGT-0002
+2026-11-24 18:18:09 | user=admin_seguridad | rol=ADMIN | action=LOGIN_OK | detail=agent_id=AGT-0001
+2026-11-24 18:18:20 | user=admin_seguridad | rol=ADMIN | action=2FA_OK | detail=agent_id=AGT-0001
+2026-11-24 18:35:22 | user=admin_seguridad | rol=ADMIN | action=VIGILANCIA_SNAP | detail=file=VIG-5257E993_CAM.jpg faces=1 gps=14.729805,-90.385974
+2026-11-26 02:15:12 | user=admin_seguridad | rol=ADMIN | action=LOGOUT | detail=agent_id=AGT-0001
